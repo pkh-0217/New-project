@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🍅 뽀모도로 타이머</title>
+  <style>
+    :root {
+      --focus-1: #ff6b6b;
+      --focus-2: #ee5253;
+      --break-1: #1dd1a1;
+      --break-2: #10ac84;
+      --ink: #2d3436;
+      --muted: #8395a7;
+      --card: rgba(255, 255, 255, 0.92);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: var(--ink);
+      background: linear-gradient(135deg, var(--focus-1), var(--focus-2));
+      transition: background 0.6s ease;
+    }
+    body.break {
+      background: linear-gradient(135deg, var(--break-1), var(--break-2));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 24px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(6px);
+    }
+
+    header { text-align: center; margin-bottom: 20px; }
+    header h1 { font-size: 1.6rem; letter-spacing: -0.5px; }
+    header .count { margin-top: 6px; font-size: 0.95rem; color: var(--muted); }
+
+    /* 모드 전환 탭 */
+    .modes {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .modes button {
+      flex: 1;
+      padding: 8px 0;
+      border: none;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+    .modes button.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    /* 원형 타이머 */
+    .ring-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin: 0 auto 8px;
+    }
+    .ring-wrap svg { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: rgba(0, 0, 0, 0.08); stroke-width: 12; }
+    .ring-fg {
+      fill: none;
+      stroke: var(--focus-2);
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.4s linear, stroke 0.6s ease;
+    }
+    body.break .ring-fg { stroke: var(--break-2); }
+    .ring-time {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-time .digits {
+      font-size: 3.2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+    }
+    .ring-time .label { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
+    /* 컨트롤 버튼 */
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 18px 0 28px;
+    }
+    .controls button {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .controls button:active { transform: scale(0.96); }
+    .btn-primary { background: var(--ink); color: #fff; min-width: 110px; }
+    .btn-ghost { background: rgba(0, 0, 0, 0.06); color: var(--ink); }
+
+    /* 할 일 */
+    .todo h2 { font-size: 1rem; margin-bottom: 10px; }
+    .todo-input {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .todo-input input {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1px solid #dfe6e9;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .todo-input input:focus { border-color: var(--ink); }
+    .todo-input button {
+      padding: 0 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    ul.todo-list { list-style: none; }
+    ul.todo-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 8px;
+      border-radius: 8px;
+    }
+    ul.todo-list li:hover { background: rgba(0, 0, 0, 0.03); }
+    ul.todo-list li input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+    ul.todo-list li span { flex: 1; font-size: 0.95rem; }
+    ul.todo-list li.done span { text-decoration: line-through; color: var(--muted); }
+    ul.todo-list li .del {
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    ul.todo-list li .del:hover { color: var(--focus-2); }
+
+    .todo-foot {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+    .empty { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 14px 0; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>🍅 뽀모도로 타이머</h1>
+      <div class="count">완료한 뽀모도로: <strong id="pomoCount">0</strong> 🍅</div>
+    </header>
+
+    <div class="modes">
+      <button id="modeFocus" class="active" data-mode="focus">집중 25분</button>
+      <button id="modeBreak" data-mode="break">휴식 5분</button>
+    </div>
+
+    <div class="ring-wrap">
+      <svg width="240" height="240" viewBox="0 0 240 240">
+        <circle class="ring-bg" cx="120" cy="120" r="108" />
+        <circle class="ring-fg" id="ring" cx="120" cy="120" r="108" />
+      </svg>
+      <div class="ring-time">
+        <div class="digits" id="digits">25:00</div>
+        <div class="label" id="phaseLabel">집중 시간</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-primary" id="startPause">시작</button>
+      <button class="btn-ghost" id="reset">리셋</button>
+    </div>
+
+    <section class="todo">
+      <h2>📋 할 일</h2>
+      <div class="todo-input">
+        <input type="text" id="taskInput" placeholder="할 일을 입력하고 Enter" maxlength="80" />
+        <button id="addTask">＋</button>
+      </div>
+      <ul class="todo-list" id="taskList"></ul>
+      <div class="todo-foot" id="taskFoot"></div>
+    </section>
+  </main>
+
+  <script>
+    // ===== 설정 =====
+    const DURATIONS = { focus: 25 * 60, break: 5 * 60 }; // 초 단위 (테스트 시 여기 숫자만 줄이면 됨)
+    const RING_RADIUS = 108;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+    // ===== 상태 =====
+    let mode = 'focus';            // 'focus' | 'break'
+    let remainingSeconds = DURATIONS[mode];
+    let timerId = null;
+    let running = false;
+    let pomoCount = 0;
+    let tasks = [];                // { id, text, done }
+
+    // ===== DOM =====
+    const body = document.body;
+    const digitsEl = document.getElementById('digits');
+    const phaseLabelEl = document.getElementById('phaseLabel');
+    const ringEl = document.getElementById('ring');
+    const startPauseBtn = document.getElementById('startPause');
+    const resetBtn = document.getElementById('reset');
+    const modeFocusBtn = document.getElementById('modeFocus');
+    const modeBreakBtn = document.getElementById('modeBreak');
+    const pomoCountEl = document.getElementById('pomoCount');
+    const taskInput = document.getElementById('taskInput');
+    const addTaskBtn = document.getElementById('addTask');
+    const taskListEl = document.getElementById('taskList');
+    const taskFootEl = document.getElementById('taskFoot');
+
+    // 원형 링 초기화
+    ringEl.style.strokeDasharray = RING_CIRCUMFERENCE;
+
+    // ===== localStorage =====
+    function save() {
+      localStorage.setItem('pomodoro_tasks', JSON.stringify(tasks));
+      localStorage.setItem('pomodoro_count', String(pomoCount));
+    }
+    function load() {
+      try {
+        tasks = JSON.parse(localStorage.getItem('pomodoro_tasks')) || [];
+      } catch { tasks = []; }
+      pomoCount = parseInt(localStorage.getItem('pomodoro_count'), 10) || 0;
+    }
+
+    // ===== 렌더링 =====
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderTimer() {
+      digitsEl.textContent = formatTime(remainingSeconds);
+      document.title = `${formatTime(remainingSeconds)} - 🍅 뽀모도로`;
+      const ratio = remainingSeconds / DURATIONS[mode];
+      ringEl.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - ratio);
+      phaseLabelEl.textContent = mode === 'focus' ? '집중 시간' : '휴식 시간';
+      body.classList.toggle('break', mode === 'break');
+      modeFocusBtn.classList.toggle('active', mode === 'focus');
+      modeBreakBtn.classList.toggle('active', mode === 'break');
+      startPauseBtn.textContent = running ? '일시정지' : '시작';
+      pomoCountEl.textContent = pomoCount;
+    }
+
+    function renderTasks() {
+      taskListEl.innerHTML = '';
+      if (tasks.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = '아직 할 일이 없어요. 위에 추가해 보세요!';
+        taskListEl.appendChild(li);
+      } else {
+        tasks.forEach(task => {
+          const li = document.createElement('li');
+          if (task.done) li.classList.add('done');
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = task.done;
+          cb.addEventListener('change', () => toggleTask(task.id));
+
+          const span = document.createElement('span');
+          span.textContent = task.text;
+
+          const del = document.createElement('button');
+          del.className = 'del';
+          del.textContent = '🗑';
+          del.title = '삭제';
+          del.addEventListener('click', () => deleteTask(task.id));
+
+          li.append(cb, span, del);
+          taskListEl.appendChild(li);
+        });
+      }
+      const doneCount = tasks.filter(t => t.done).length;
+      taskFootEl.textContent = tasks.length
+        ? `완료 ${doneCount} / 전체 ${tasks.length}`
+        : '';
+    }
+
+    // ===== 할 일 동작 =====
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (!text) return;
+      tasks.push({ id: Date.now(), text, done: false });
+      taskInput.value = '';
+      save();
+      renderTasks();
+    }
+    function toggleTask(id) {
+      const t = tasks.find(t => t.id === id);
+      if (t) { t.done = !t.done; save(); renderTasks(); }
+    }
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      save();
+      renderTasks();
+    }
+
+    // ===== 타이머 동작 =====
+    function tick() {
+      remainingSeconds--;
+      if (remainingSeconds <= 0) {
+        completePhase();
+        return;
+      }
+      renderTimer();
+    }
+
+    function completePhase() {
+      pauseTimer();
+      beep();
+      notify(mode === 'focus' ? '집중 완료! 잠깐 쉬어요 ☕' : '휴식 끝! 다시 집중해요 🍅');
+      if (mode === 'focus') {
+        pomoCount++;
+        save();
+      }
+      // 모드 자동 전환
+      switchMode(mode === 'focus' ? 'break' : 'focus');
+    }
+
+    function startTimer() {
+      if (running) return;
+      running = true;
+      timerId = setInterval(tick, 1000);
+      requestNotificationPermission();
+      renderTimer();
+    }
+    function pauseTimer() {
+      running = false;
+      clearInterval(timerId);
+      timerId = null;
+      renderTimer();
+    }
+    function resetTimer() {
+      pauseTimer();
+      remainingSeconds = DURATIONS[mode];
+      renderTimer();
+    }
+    function switchMode(newMode) {
+      mode = newMode;
+      remainingSeconds = DURATIONS[mode];
+      renderTimer();
+    }
+
+    // ===== 알림 (소리 + 브라우저) =====
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) { /* 오디오 미지원 무시 */ }
+    }
+    function requestNotificationPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+    function notify(msg) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('🍅 뽀모도로 타이머', { body: msg });
+      }
+    }
+
+    // ===== 이벤트 바인딩 =====
+    startPauseBtn.addEventListener('click', () => running ? pauseTimer() : startTimer());
+    resetBtn.addEventListener('click', resetTimer);
+    modeFocusBtn.addEventListener('click', () => { if (mode !== 'focus') switchMode('focus'); });
+    modeBreakBtn.addEventListener('click', () => { if (mode !== 'break') switchMode('break'); });
+    addTaskBtn.addEventListener('click', addTask);
+    taskInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+    // ===== 초기화 =====
+    load();
+    renderTimer();
+    renderTasks();
+  </script>
+</body>
+</html>

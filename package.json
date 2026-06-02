@@ -1,0 +1,11 @@
+{
+  "name": "pomodoro-mvp",
+  "version": "1.0.0",
+  "description": "🍅 Pomodoro timer + todo MVP (single-file HTML app)",
+  "private": true,
+  "scripts": {
+    "lint": "node scripts/check-html.js",
+    "build": "echo build step placeholder - replace with a real bundler when needed",
+    "test": "echo test step placeholder - add real tests when needed"
+  }
+}
