@@ -323,7 +323,7 @@
     function addTask() {
       const text = taskInput.value.trim();
       if (!text) return;
-      tasks.push({ id: Date.now(), text, done: false });
+      tasks.push({ id: crypto.randomUUID(), text, done: false });
       taskInput.value = '';
       save();
       renderTasks();
@@ -340,11 +340,15 @@
 
     // ===== 타이머 동작 =====
     function tick() {
-      remainingSeconds--;
+      // Check before decrementing so the user actually sees 00:00 for one tick
+      // before transitioning. Rendering 00:00 and then calling completePhase()
+      // within the same synchronous tick wouldn't work — the browser only
+      // paints the final state (the next phase), so 00:00 would never show.
       if (remainingSeconds <= 0) {
         completePhase();
         return;
       }
+      remainingSeconds--;
       renderTimer();
     }
 
@@ -379,6 +383,7 @@
       renderTimer();
     }
     function switchMode(newMode) {
+      pauseTimer(); // a tab switch must not leave the old interval ticking on the new phase
       mode = newMode;
       remainingSeconds = DURATIONS[mode];
       renderTimer();
