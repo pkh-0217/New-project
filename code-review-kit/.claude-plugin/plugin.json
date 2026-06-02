@@ -1,0 +1,7 @@
+{
+  "name": "code-review-kit",
+  "description": "A code-review skill, a read-only code-review subagent that uses it, and a pre-commit hook that runs npm lint/build/test and blocks the commit on failure — bundled as one plugin.",
+  "version": "1.0.0",
+  "author": { "name": "herochin1" },
+  "keywords": ["code-review", "hook", "pre-commit", "lint", "subagent"]
+}

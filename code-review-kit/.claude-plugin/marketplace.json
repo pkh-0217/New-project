@@ -1,0 +1,11 @@
+{
+  "name": "jsh-lecture-marketplace",
+  "owner": { "name": "herochin1" },
+  "plugins": [
+    {
+      "name": "code-review-kit",
+      "source": "./",
+      "description": "Code-review skill + read-only review subagent + pre-commit lint/build/test hook."
+    }
+  ]
+}
